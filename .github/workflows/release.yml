@@ -51,6 +51,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" jarvis-simple.apk \
-            --title "JARVIS Simple ${GITHUB_REF_NAME}" \
-            --notes "Nueva versión de JARVIS Simple. La app la detecta al abrirse y ofrece actualizar; Android pedirá confirmar la instalación. Tus notas y contactos se conservan."
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" jarvis-simple.apk --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" jarvis-simple.apk \
+              --title "JARVIS Simple ${GITHUB_REF_NAME}" \
+              --notes "Nueva versión de JARVIS Simple. La app la detecta al abrirse y ofrece actualizar; Android pedirá confirmar la instalación. Tus notas y contactos se conservan."
+          fi
