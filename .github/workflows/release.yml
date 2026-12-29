@@ -1,0 +1,56 @@
+name: Publicar JARVIS Simple
+
+# Al crear un tag vX.Y se compila el APK firmado con la clave de
+# publicación (secretos del repo) y se crea el GitHub Release que la
+# app consulta para actualizarse sola.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Comprobar secretos de firma
+        env:
+          JARVIS_KEYSTORE_BASE64: ${{ secrets.JARVIS_KEYSTORE_BASE64 }}
+          JARVIS_KEYSTORE_PASSWORD: ${{ secrets.JARVIS_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$JARVIS_KEYSTORE_BASE64" ] || [ -z "$JARVIS_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Faltan los secretos JARVIS_KEYSTORE_BASE64 y/o JARVIS_KEYSTORE_PASSWORD."
+            echo "Configúralos en Settings > Secrets and variables > Actions."
+            echo "Sin ellos no se publica nada: firmar con otra clave rompería las actualizaciones."
+            exit 1
+          fi
+
+      - name: Preparar JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Instalar Pillow para generar los iconos
+        run: python3 -m pip install --quiet pillow
+
+      - name: Compilar y firmar el APK
+        env:
+          JARVIS_KEYSTORE_BASE64: ${{ secrets.JARVIS_KEYSTORE_BASE64 }}
+          JARVIS_KEYSTORE_PASSWORD: ${{ secrets.JARVIS_KEYSTORE_PASSWORD }}
+          JARVIS_KEY_ALIAS: jarvis
+          OUTPUT_APK: ${{ github.workspace }}/jarvis-simple.apk
+        run: bash build.sh
+
+      - name: Crear el Release con el APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" jarvis-simple.apk \
+            --title "JARVIS Simple ${GITHUB_REF_NAME}" \
+            --notes "Nueva versión de JARVIS Simple. La app la detecta al abrirse y ofrece actualizar; Android pedirá confirmar la instalación. Tus notas y contactos se conservan."
