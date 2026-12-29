@@ -1,0 +1,17 @@
+# Cadena de compilación y salidas
+toolchain/
+build/
+*.apk
+*.aab
+
+# Claves y secretos: NUNCA subir
+*.keystore
+*.jks
+keystore.properties
+.env
+.env.*
+
+# Temporales
+*.log
+*.tmp
+.DS_Store
